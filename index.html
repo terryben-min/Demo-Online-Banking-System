@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BUSA Bank Online</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a calm, exact online banking tool
+   IDEA a bank passbook and statement sheet: ruled rows, exact figures, a cobalt cover strip
+   PICTURE the live balance: big total plus a 30-day balance chart that redraws after every payment
+   COLOUR white ground, ink black, cobalt #1240e0 strip and accent, pale #eef2ff panels, night #0a0d18
+   TYPE Space Grotesk 600 for figures and titles + Inter for text
+   LAYOUT laptop: cobalt strip, total + chart across, accounts and actions beside; phone: stacked, title, chart, actions */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d12,#eef1fb);--mute:light-dark(#4a5163,#a6aec4);--line:light-dark(#d9def0,#232a44);--pale:light-dark(#eef2ff,#121831);--blue:light-dark(#1240e0,#5b7cff);--strip:#1240e0;--in:light-dark(#0b7a3b,#4cd08a);--out:light-dark(#b3261e,#ff8a80);--warn:light-dark(#fff4d6,#2a2410)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.fig-n{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;line-height:1.05;margin:0}
+h1{font-size:clamp(30px,4vw,44px);font-weight:600;text-wrap:balance}
+h2{font-size:22px;font-weight:600}
+h3{font-size:17px;font-weight:600}
+a{color:var(--blue)}
+.demo{background:var(--warn);color:var(--ink);font-size:13px;padding:6px max(5vw,16px);border-bottom:1px solid var(--line)}
+.strip{background:var(--strip);color:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:12px max(5vw,16px)}
+.brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font:600 20px "Space Grotesk",sans-serif;margin-right:auto}
+.nav{display:flex;flex-wrap:wrap;gap:4px}
+.nav a{color:#fff;text-decoration:none;font-size:15px;padding:10px 12px;border-radius:8px;min-height:44px;display:inline-flex;align-items:center}
+.nav a:hover,.nav a[aria-current=page]{background:rgba(255,255,255,.16)}
+.nav a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #ffb703;outline-offset:2px}
+main{max-width:1240px;margin:0 auto;padding:clamp(20px,3vw,40px) max(5vw,16px)}
+.view{display:none}
+.view.on{display:block}
+.grid{display:grid;gap:20px;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+.panel{background:var(--pale);border:1px solid var(--line);border-radius:14px;padding:20px}
+.plain{border:1px solid var(--line);border-radius:14px;padding:20px}
+.hello{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px;margin-bottom:18px}
+.mute{color:var(--mute)}
+.small{font-size:13px}
+.total{font:600 clamp(34px,5vw,56px)/1 "Space Grotesk",sans-serif;white-space:nowrap}
+.fig{position:relative;min-height:230px;margin-top:12px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px Inter,sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--pale);stroke-width:4px}
+.acct{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.acct:last-child{border-bottom:0}
+.acct b{font:600 18px "Space Grotesk",sans-serif;white-space:nowrap;text-align:right}
+.quick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}
+button,.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:10px 18px;border-radius:10px;border:1px solid var(--blue);background:var(--blue);color:#fff;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button.ghost,.btn.ghost{background:transparent;color:var(--blue)}
+button:hover{filter:brightness(1.08)}
+button:disabled{opacity:.5;cursor:not-allowed}
+form{display:grid;gap:14px;max-width:560px}
+label{display:grid;gap:6px;font-weight:500;font-size:15px}
+input,select{font:16px Inter,sans-serif;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:44px;width:100%}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg label{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer;min-height:44px}
+.seg input{width:auto;min-height:0}
+.err{color:var(--out);font-size:14px;min-height:1.2em;margin:0}
+.ok{background:var(--pale);border-left:4px solid var(--in);padding:14px 16px;border-radius:8px}
+.sum{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;margin:0}
+.sum dd{margin:0;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-weight:600;color:var(--mute);font-size:13px;border-bottom:2px solid var(--ink);padding:8px 6px}
+td{border-bottom:1px solid var(--line);padding:10px 6px;vertical-align:top}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.in{color:var(--in)}
+.out{color:var(--out)}
+.tag{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:1px 8px;white-space:nowrap}
+.bigres{font:600 clamp(34px,5vw,52px)/1 "Space Grotesk",sans-serif;white-space:nowrap}
+.login{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+.card{background:var(--strip);color:#fff;border-radius:18px;padding:24px;aspect-ratio:1.6;display:flex;flex-direction:column;justify-content:space-between;max-width:440px;box-shadow:0 2px 0 rgba(0,0,0,.15)}
+.card .num{font:600 clamp(18px,2.4vw,24px) "Space Grotesk",sans-serif;letter-spacing:.06em}
+.tabs{display:flex;gap:8px;margin-bottom:16px}
+.tabs button[aria-selected=false]{background:transparent;color:var(--blue)}
+.sms{background:var(--warn);border:1px dashed var(--mute);border-radius:10px;padding:10px 14px;font-size:14px}
+footer{border-top:1px solid var(--line);padding:22px max(5vw,16px);font-size:14px;color:var(--mute);max-width:1240px;margin:0 auto}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.switch input{width:22px;height:22px;min-height:0}
+@media(max-width:900px){.grid,.login{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.nav a{padding:8px 9px;font-size:14px}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);text-align:left}.quick{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(prefers-reduced-motion:no-preference){.fig path.area{transition:d .4s}}
+</style>
+</head>
+<body>
+<div class="demo" role="note"><b>Demo system.</b> BUSA Bank is a fictional bank built for demonstration. All names, accounts and transactions are sample data and nothing is sent anywhere. Never enter a real password or card number.</div>
+<header class="strip">
+  <a class="brand" href="#home" aria-label="BUSA Bank home">
+    <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect x="1" y="1" width="32" height="32" rx="9" fill="#fff"/><path d="M10 8h8.5a5 5 0 0 1 1.6 9.7A5.3 5.3 0 0 1 18.8 28H10z" fill="#1240e0"/><path d="M14 12v4h4.2a2 2 0 0 0 0-4zM14 19.5v5h4.6a2.5 2.5 0 0 0 0-5z" fill="#fff"/></svg>
+    BUSA Bank
+  </a>
+  <nav class="nav" id="nav" aria-label="Main">
+    <a href="#home">Overview</a><a href="#transfer">Transfer</a><a href="#bills">Pay bills</a><a href="#loans">Loans</a><a href="#statement">Statement</a><a href="#profile">Profile</a><a href="#logout" id="logoutLink">Log out</a>
+  </nav>
+</header>
+
+<main>
+<!-- LOGIN -->
+<section class="view" id="v-login" aria-labelledby="t-login">
+  <div class="login">
+    <div>
+      <h1 id="t-login">Sign in to BUSA Bank Online</h1>
+      <p class="mute">Check balances, move money, pay bills and plan a loan in one place.</p>
+      <div class="tabs" role="tablist">
+        <button role="tab" id="tab-in" aria-selected="true" type="button">Sign in</button>
+        <button role="tab" id="tab-new" aria-selected="false" type="button">Open an account</button>
+      </div>
+      <form id="f-login" novalidate>
+        <label for="lg-user">Customer ID<input id="lg-user" autocomplete="off" value="demo"></label>
+        <label for="lg-pass">Password<input id="lg-pass" type="password" autocomplete="off" value="busa2026"></label>
+        <p class="small mute">Demo login: Customer ID <b>demo</b>, password <b>busa2026</b>.</p>
+        <p class="err" id="lg-err" role="alert"></p>
+        <button type="submit">Sign in</button>
+      </form>
+      <form id="f-new" novalidate hidden>
+        <label for="nw-name">Full name<input id="nw-name" autocomplete="off" placeholder="e.g. Enos Iragaba"></label>
+        <label for="nw-phone">Mobile number<input id="nw-phone" inputmode="tel" autocomplete="off" placeholder="07XX XXX XXX"></label>
+        <label for="nw-type">Account type<select id="nw-type"><option>Savings account</option><option>Current account</option><option>Student account</option></select></label>
+        <p class="err" id="nw-err" role="alert"></p>
+        <button type="submit">Open demo account</button>
+      </form>
+    </div>
+    <div class="card" aria-hidden="true">
+      <div style="display:flex;justify-content:space-between;align-items:center"><b style="font:600 20px 'Space Grotesk'">BUSA Bank</b><span class="small">Debit</span></div>
+      <svg width="46" height="34" viewBox="0 0 46 34"><rect width="46" height="34" rx="6" fill="#f2c94c"/><path d="M0 12h46M0 22h46M16 0v34M30 0v34" stroke="#c9a227" stroke-width="1.5"/></svg>
+      <div class="num">4921 •••• •••• 2026</div>
+      <div style="display:flex;justify-content:space-between" class="small"><span id="cardName">Bekunda Benjamin Terry</span><span>09/29</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- OVERVIEW -->
+<section class="view" id="v-home" aria-labelledby="t-home">
+  <div class="hello">
+    <div><h1 id="t-home">Good day, <span id="hiName">Bekunda</span></h1><p class="mute small" id="lastLogin"></p></div>
+    <div style="text-align:right"><div class="mute small">Available across savings and current</div><div class="total" id="total"></div></div>
+  </div>
+  <div class="grid">
+    <div class="panel">
+      <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px"><h2>Balance over the last 30 days</h2><span class="small mute" id="trend"></span></div>
+      <div class="fig" id="chart"><svg id="chartSvg" role="img" aria-label="Line chart of combined balance over the last 30 days"></svg></div>
+    </div>
+    <div class="plain">
+      <h2>Your accounts</h2>
+      <div id="accts"></div>
+      <div class="quick">
+        <a class="btn" href="#transfer">Send money</a><a class="btn ghost" href="#bills">Pay a bill</a>
+        <a class="btn ghost" href="#statement">Statement</a><a class="btn ghost" href="#loans">Loan calculator</a>
+      </div>
+    </div>
+  </div>
+  <div class="plain" style="margin-top:20px">
+    <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center"><h2>Recent transactions</h2><a href="#statement">Full statement</a></div>
+    <div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Description</th><th>Account</th><th class="n">Amount (UGX)</th></tr></thead><tbody id="recent"></tbody></table></div>
+  </div>
+</section>
+
+<!-- TRANSFER -->
+<section class="view" id="v-transfer" aria-labelledby="t-transfer">
+  <h1 id="t-transfer">Send money</h1>
+  <p class="mute">Transfers between BUSA accounts are free. Daily limit UGX 5,000,000.</p>
+  <div class="grid">
+    <div>
+      <form id="f-tx" novalidate>
+        <label for="tx-from">From<select id="tx-from"></select></label>
+        <fieldset class="seg" style="border:0;padding:0;margin:0"><legend style="font-weight:500;margin-bottom:6px">Send to</legend>
+          <label><input type="radio" name="tx-type" value="busa" checked>BUSA account</label>
+          <label><input type="radio" name="tx-type" value="bank">Another bank</label>
+          <label><input type="radio" name="tx-type" value="momo">Mobile money</label>
+        </fieldset>
+        <div class="row">
+          <label for="tx-to"><span id="tx-to-l">Account number</span><input id="tx-to" autocomplete="off" inputmode="numeric"></label>
+          <label for="tx-name">Recipient name<input id="tx-name" autocomplete="off"></label>
+        </div>
+        <div class="row">
+          <label for="tx-amt">Amount (UGX)<input id="tx-amt" inputmode="numeric" autocomplete="off" placeholder="0"></label>
+          <label for="tx-note">Reference (optional)<input id="tx-note" autocomplete="off" maxlength="40"></label>
+        </div>
+        <p class="err" id="tx-err" role="alert"></p>
+        <button type="submit">Review transfer</button>
+      </form>
+      <div id="tx-step2" hidden></div>
+    </div>
+    <div class="panel">
+      <h2>Summary</h2>
+      <dl class="sum" id="tx-sum" style="margin-top:12px"></dl>
+      <p class="small mute" style="margin-top:14px">Fees: other banks UGX 5,000; mobile money 1% (min 500, max 10,000).</p>
+    </div>
+  </div>
+</section>
+
+<!-- BILLS -->
+<section class="view" id="v-bills" aria-labelledby="t-bills">
+  <h1 id="t-bills">Pay a bill</h1>
+  <p class="mute">Billers shown are sample categories for this demo.</p>
+  <div class="grid">
+    <form id="f-bill" novalidate>
+      <label for="bl-type">Biller<select id="bl-type"><option value="power">Electricity (prepaid tokens)</option><option value="water">Water</option><option value="tv">Pay TV subscription</option><option value="school">School fees</option><option value="tax">Taxes</option></select></label>
+      <label for="bl-from">Pay from<select id="bl-from"></select></label>
+      <div class="row">
+        <label for="bl-ref"><span id="bl-ref-l">Meter number</span><input id="bl-ref" autocomplete="off" inputmode="numeric"></label>
+        <label for="bl-amt">Amount (UGX)<input id="bl-amt" inputmode="numeric" autocomplete="off" placeholder="0"></label>
+      </div>
+      <p class="err" id="bl-err" role="alert"></p>
+      <button type="submit">Pay bill</button>
+    </form>
+    <div class="panel" id="bl-out"><h2>Receipt</h2><p class="mute">Your receipt and any electricity token will appear here.</p></div>
+  </div>
+</section>
+
+<!-- LOANS -->
+<section class="view" id="v-loans" aria-labelledby="t-loans">
+  <h1 id="t-loans">Loan calculator</h1>
+  <div class="grid" style="margin-top:16px">
+    <form id="f-loan" novalidate>
+      <label for="ln-amt">Amount: <span id="ln-amt-v"></span><input id="ln-amt" type="range" min="500000" max="50000000" step="500000" value="8000000"></label>
+      <label for="ln-term">Repayment period: <span id="ln-term-v"></span><input id="ln-term" type="range" min="6" max="60" step="6" value="24"></label>
+      <label for="ln-rate">Interest rate (% per year, reducing balance)<input id="ln-rate" type="number" min="5" max="40" step="0.5" value="18"></label>
+      <button type="button" id="ln-apply">Apply for this loan</button>
+      <p id="ln-msg" role="status"></p>
+    </form>
+    <div class="panel">
+      <div class="mute small">Monthly repayment</div>
+      <div class="bigres" id="ln-pay"></div>
+      <dl class="sum" style="margin-top:16px" id="ln-sum"></dl>
+      <div class="scroll" style="margin-top:16px"><table><thead><tr><th>Month</th><th class="n">Interest</th><th class="n">Principal</th><th class="n">Balance</th></tr></thead><tbody id="ln-tab"></tbody></table></div>
+      <details style="margin-top:10px"><summary>Full repayment schedule</summary><div class="scroll"><table><tbody id="ln-full"></tbody></table></div></details>
+    </div>
+  </div>
+</section>
+
+<!-- STATEMENT -->
+<section class="view" id="v-statement" aria-labelledby="t-statement">
+  <h1 id="t-statement">Statement</h1>
+  <div class="row" style="margin:16px 0;max-width:900px">
+    <label for="st-acct">Account<select id="st-acct"><option value="all">All accounts</option></select></label>
+    <label for="st-from">From<input id="st-from" type="date"></label>
+    <label for="st-to">To<input id="st-to" type="date"></label>
+    <label for="st-q">Search<input id="st-q" autocomplete="off" placeholder="e.g. salary"></label>
+  </div>
+  <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin-bottom:12px">
+    <span>Money in <b class="in" id="st-in"></b></span><span>Money out <b class="out" id="st-out"></b></span><span class="mute" id="st-count"></span>
+    <button class="ghost" id="st-copy" type="button" style="margin-left:auto">Copy as CSV</button>
+  </div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Description</th><th>Account</th><th>Type</th><th class="n">Amount (UGX)</th></tr></thead><tbody id="st-rows"></tbody></table></div>
+</section>
+
+<!-- PROFILE -->
+<section class="view" id="v-profile" aria-labelledby="t-profile">
+  <h1 id="t-profile">Profile and security</h1>
+  <div class="grid" style="margin-top:16px">
+    <div class="plain">
+      <h2>Your details</h2>
+      <dl class="sum" style="margin-top:12px" id="pf-det"></dl>
+      <h2 style="margin-top:24px">Notifications</h2>
+      <div class="switch"><span>SMS alert for every transaction</span><input type="checkbox" id="nt-sms" checked></div>
+      <div class="switch"><span>Email monthly statement</span><input type="checkbox" id="nt-mail" checked></div>
+      <div class="switch"><span>Low balance warning (below UGX 100,000)</span><input type="checkbox" id="nt-low"></div>
+    </div>
+    <div class="panel">
+      <h2>Change transaction PIN</h2>
+      <form id="f-pin" novalidate style="margin-top:12px">
+        <label for="pn-old">Current PIN<input id="pn-old" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+        <label for="pn-new">New PIN (4 digits)<input id="pn-new" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+        <label for="pn-rep">Repeat new PIN<input id="pn-rep" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+        <p class="small mute">Demo PIN is 1234.</p>
+        <p class="err" id="pn-err" role="alert"></p>
+        <button type="submit">Update PIN</button>
+      </form>
+      <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
+      <button class="ghost" type="button" id="reset">Reset demo data</button>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <b>BUSA Bank</b> (fictional demo) · Customer care: 0800 000 555 (sample number) · customercare@busabank.gmail.com<br>
+  This site is a demonstration of an online banking system. It is not a real bank and holds no real money.
+</footer>
+
+<script>
+{
+const KEY='busa-demo-v1';
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const daysAgo=n=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-n);return iso(d)};
+const ugx=n=>Math.round(n).toLocaleString('en-UG');
+const fdate=s=>parse(s).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const num=v=>Number(String(v).replace(/[^\d]/g,''))||0;
+const ref=()=>'BB'+Date.now().toString().slice(-8)+Math.floor(Math.random()*90+10);
+
+function seed(){
+  const T=[
+    [1,'Salary, Kampala Tech Ltd','cur',3200000,'Salary'],[2,'Mobile money to 0772 555 014','cur',-150000,'Transfer'],
+    [3,'Supermarket card payment','cur',-86500,'Shopping'],[5,'Electricity token','cur',-50000,'Bills'],
+    [6,'Transfer to savings','cur',-500000,'Transfer'],[6,'Transfer from current','sav',500000,'Transfer'],
+    [8,'Water bill','cur',-42000,'Bills'],[10,'Fuel station card payment','cur',-120000,'Transport'],
+    [12,'School fees, term 3','cur',-850000,'Education'],[14,'Pay TV subscription','cur',-65000,'Bills'],
+    [16,'Interest credited','sav',38200,'Interest'],[18,'ATM withdrawal','cur',-200000,'Cash'],
+    [20,'Rent payment to J. Okello','cur',-700000,'Housing'],[22,'Freelance payment received','cur',450000,'Income'],
+    [25,'Pharmacy card payment','cur',-34000,'Health'],[27,'Mobile money from 0701 555 233','cur',120000,'Transfer'],
+    [31,'Salary, Kampala Tech Ltd','cur',3200000,'Salary'],[33,'Transfer to savings','cur',-600000,'Transfer'],
+    [33,'Transfer from current','sav',600000,'Transfer'],[36,'Supermarket card payment','cur',-112300,'Shopping'],
+    [40,'Electricity token','cur',-50000,'Bills'],[44,'Restaurant card payment','cur',-58000,'Food']
+  ];
+  return {user:{name:'Bekunda Benjamin Terry',id:'3571',phone:'0772 555 101',email:'bekundabenjaminterry@gmail',branch:'Bugema_Zirobwe RdS',since:'2026'},
+    pin:'1234',
+    accts:[{id:'sav',name:'Savings account',no:'0140 2257 8811',bal:4850000},{id:'cur',name:'Current account',no:'0140 2257 9034',bal:1320500},{id:'fix',name:'Fixed deposit, 12 months at 11%',no:'0140 2258 0177',bal:10000000,locked:true}],
+    tx:T.map((t,i)=>({id:'s'+i,date:daysAgo(t[0]),desc:t[1],acct:t[2],amt:t[3],cat:t[4]})),
+    notes:{sms:true,mail:true,low:false}};
+}
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
+if(!S||!S.accts)S=seed();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let session=false;
+try{session=sessionStorage.getItem(KEY+'-s')==='1'}catch(e){}
+const setSession=v=>{session=v;try{v?sessionStorage.setItem(KEY+'-s','1'):sessionStorage.removeItem(KEY+'-s')}catch(e){}};
+const acct=id=>S.accts.find(a=>a.id===id);
+const spendable=()=>S.accts.filter(a=>!a.locked);
+
+/* ROUTING */
+const views=['login','home','transfer','bills','loans','statement','profile'];
+function route(){
+  let v=(location.hash||'#home').slice(1);
+  if(v==='logout'){setSession(false);location.hash='#login';return}
+  if(!views.includes(v))v='home';
+  if(!session)v='login';
+  if(session&&v==='login')v='home';
+  for(const x of views)$('v-'+x).classList.toggle('on',x===v);
+  $('nav').style.display=session?'':'none';
+  for(const a of document.querySelectorAll('#nav a'))a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v),a.getAttribute('href')==='#'+v&&a.setAttribute('aria-current','page');
+  render(v);
+  window.scrollTo(0,0);
+}
+function render(v){
+  fillSelects();
+  if(v==='home')renderHome();
+  if(v==='transfer')txSummary();
+  if(v==='loans')loan();
+  if(v==='statement')renderStatement();
+  if(v==='profile')renderProfile();
+}
+function fillSelects(){
+  const o=spendable().map(a=>`<option value="${a.id}">${esc(a.name)}, UGX ${ugx(a.bal)}</option>`).join('');
+  for(const id of ['tx-from','bl-from']){const s=$(id),v=s.value;s.innerHTML=o;if(v)s.value=v}
+  const st=$('st-acct'),sv=st.value;st.innerHTML='<option value="all">All accounts</option>'+S.accts.filter(a=>!a.locked).map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('');st.value=sv||'all';
+}
+
+/* OVERVIEW */
+function renderHome(){
+  $('hiName').textContent=S.user.name.split(' ')[0];
+  $('cardName').textContent=S.user.name.toUpperCase();
+  const h=new Date().getHours();
+  $('t-home').firstChild.textContent=(h<12?'Good morning, ':h<17?'Good afternoon, ':'Good evening, ');
+  $('lastLogin').textContent='Signed in '+new Date().toLocaleString('en-GB',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
+  const tot=spendable().reduce((s,a)=>s+a.bal,0);
+  $('total').textContent='UGX '+ugx(tot);
+  $('accts').innerHTML=S.accts.map(a=>`<div class="acct"><span><b style="font:600 16px Inter;text-align:left">${esc(a.name)}</b></span><b>${ugx(a.bal)}</b><span class="small mute">${esc(a.no)}${a.locked?' · locked until maturity':''}</span><span></span></div>`).join('');
+  const rows=[...S.tx].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,7);
+  $('recent').innerHTML=rows.map(t=>`<tr><td data-l="Date" style="white-space:nowrap">${fdate(t.date)}</td><td data-l="Description">${esc(t.desc)}</td><td data-l="Account">${esc(acct(t.acct).name)}</td><td data-l="Amount" class="n ${t.amt<0?'out':'in'}">${t.amt<0?'−':'+'}${ugx(Math.abs(t.amt))}</td></tr>`).join('');
+  drawChart();
+}
+function series(){
+  let bal=spendable().reduce((s,a)=>s+a.bal,0);const pts=[];
+  for(let i=0;i<=30;i++){
+    const d=daysAgo(i);pts.unshift({d,v:bal});
+    for(const t of S.tx)if(t.date===d&&t.acct!=='fix')bal-=t.amt;
+  }
+  return pts;
+}
+function drawChart(){
+  const s=$('chartSvg');if(!s||!s.clientWidth)return;
+  const W=s.clientWidth,H=s.clientHeight,L=W<520?8:56,R=12,T=14,B=28;
+  const p=series(),vs=p.map(x=>x.v),mx=Math.max(...vs)*1.08,mn=Math.max(0,Math.min(...vs)*0.85);
+  const X=i=>L+(W-L-R)*i/(p.length-1),Y=v=>T+(H-T-B)*(1-(v-mn)/(mx-mn||1));
+  const line=p.map((x,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(x.v).toFixed(1)).join(' ');
+  const area=line+` L${X(p.length-1)} ${H-B} L${X(0)} ${H-B} Z`;
+  let g='';const step=(mx-mn)/3;
+  for(let k=0;k<=3;k++){const v=mn+step*k,y=Y(v);g+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="var(--line)"/>`;if(W>=520)g+=`<text x="${L-8}" y="${y+4}" text-anchor="end">${(v/1e6).toFixed(1)}M</text>`}
+  const ticks=W<520?[0,30]:[0,10,20,30];
+  for(const i of ticks)g+=`<text x="${X(i)}" y="${H-8}" text-anchor="${i===0?'start':i===30?'end':'middle'}">${parse(p[i].d).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</text>`;
+  const last=p[p.length-1];
+  s.innerHTML=`${g}<path class="area" d="${area}" fill="var(--blue)" opacity=".14"/><path d="${line}" fill="none" stroke="var(--blue)" stroke-width="2.5" stroke-linejoin="round"/><circle cx="${X(p.length-1)}" cy="${Y(last.v)}" r="5" fill="var(--blue)"/>`;
+  const ch=last.v-p[0].v;
+  $('trend').textContent=(ch>=0?'Up ':'Down ')+'UGX '+ugx(Math.abs(ch))+' since '+fdate(p[0].d);
+}
+const ro=new ResizeObserver(()=>drawChart());ro.observe($('chart'));
+
+/* LOGIN */
+$('tab-in').onclick=()=>{$('tab-in').setAttribute('aria-selected','true');$('tab-new').setAttribute('aria-selected','false');$('f-login').hidden=false;$('f-new').hidden=true};
+$('tab-new').onclick=()=>{$('tab-new').setAttribute('aria-selected','true');$('tab-in').setAttribute('aria-selected','false');$('f-login').hidden=true;$('f-new').hidden=false};
+$('f-login').onsubmit=e=>{e.preventDefault();
+  if($('lg-user').value.trim()==='demo'&&$('lg-pass').value==='busa2026'){$('lg-err').textContent='';setSession(true);location.hash='#home';route()}
+  else $('lg-err').textContent='Customer ID or password is not correct. Use the demo login shown above.';
+};
+$('f-new').onsubmit=e=>{e.preventDefault();
+  const n=$('nw-name').value.trim(),ph=$('nw-phone').value.replace(/\s/g,'');
+  if(n.split(' ').length<2){$('nw-err').textContent='Enter your first and last name.';return}
+  if(!/^0\d{9}$/.test(ph)){$('nw-err').textContent='Enter a 10-digit mobile number starting with 0.';return}
+  S=seed();S.user.name=n;S.user.phone=ph.replace(/(\d{4})(\d{3})(\d{3})/,'$1 $2 $3');S.user.email=n.toLowerCase().replace(/\s+/g,'.')+'@example.com';
+  S.accts[0].name=$('nw-type').value;save();setSession(true);location.hash='#home';route();
+};
+
+/* TRANSFER */
+const txType=()=>document.querySelector('input[name="tx-type"]:checked').value;
+const fee=(type,a)=>type==='bank'?5000:type==='momo'?Math.min(10000,Math.max(500,Math.round(a*0.01))):0;
+function todaySent(){return S.tx.filter(t=>t.date===daysAgo(0)&&t.amt<0&&t.cat!=='Bills').reduce((s,t)=>s-t.amt,0)}
+function txSummary(){
+  const a=num($('tx-amt').value),t=txType(),f=fee(t,a),from=acct($('tx-from').value)||spendable()[0];
+  $('tx-to-l').textContent=t==='momo'?'Mobile number':'Account number';
+  $('tx-sum').innerHTML=`<dt>Amount</dt><dd>UGX ${ugx(a)}</dd><dt>Fee</dt><dd>UGX ${ugx(f)}</dd><dt><b>Total debit</b></dt><dd><b>UGX ${ugx(a+f)}</b></dd><dt>Balance after</dt><dd>UGX ${ugx(from.bal-a-f)}</dd><dt>Sent today</dt><dd>UGX ${ugx(todaySent())}</dd>`;
+}
+for(const el of ['tx-amt','tx-from'])$(el).addEventListener('input',txSummary);
+for(const r of document.querySelectorAll('input[name="tx-type"]'))r.addEventListener('change',txSummary);
+$('tx-amt').addEventListener('blur',e=>{const n=num(e.target.value);e.target.value=n?ugx(n):''});
+let pending=null;
+$('f-tx').onsubmit=e=>{e.preventDefault();
+  const a=num($('tx-amt').value),t=txType(),f=fee(t,a),from=acct($('tx-from').value),to=$('tx-to').value.replace(/\s/g,''),nm=$('tx-name').value.trim();
+  let err='';
+  if(t==='momo'&&!/^0\d{9}$/.test(to))err='Enter a 10-digit mobile number starting with 0.';
+  else if(t!=='momo'&&!/^\d{10,14}$/.test(to))err='Enter an account number of 10 to 14 digits.';
+  else if(!nm)err='Enter the recipient’s name.';
+  else if(a<1000)err='The minimum transfer is UGX 1,000.';
+  else if(a+f>from.bal)err='Not enough money in '+from.name+' for this amount plus the fee.';
+  else if(todaySent()+a>5000000)err='This would pass your daily limit of UGX 5,000,000.';
+  $('tx-err').textContent=err;if(err)return;
+  const code=String(Math.floor(100000+Math.random()*900000));
+  pending={a,f,t,from:from.id,to,nm,note:$('tx-note').value.trim(),code};
+  $('f-tx').hidden=true;const s=$('tx-step2');s.hidden=false;
+  s.innerHTML=`<h2>Confirm transfer</h2><p>Send <b>UGX ${ugx(a)}</b> to <b>${esc(nm)}</b> (${esc(to)}) from ${esc(from.name)}. Fee UGX ${ugx(f)}.</p>
+  <div class="sms">Demo SMS to ${esc(S.user.phone)}: your BUSA one-time code is <b>${code}</b></div>
+  <form id="f-otp" novalidate style="margin-top:14px"><label for="otp">One-time code<input id="otp" inputmode="numeric" maxlength="6" autocomplete="off"></label><p class="err" id="otp-err" role="alert"></p>
+  <div style="display:flex;gap:10px;flex-wrap:wrap"><button type="submit">Confirm and send</button><button type="button" class="ghost" id="otp-back">Edit details</button></div></form>`;
+  $('otp').focus();
+  $('otp-back').onclick=()=>{s.hidden=true;$('f-tx').hidden=false};
+  $('f-otp').onsubmit=ev=>{ev.preventDefault();
+    if($('otp').value.trim()!==pending.code){$('otp-err').textContent='That code does not match. Check the demo SMS above.';return}
+    const p=pending,acc=acct(p.from),r=ref();acc.bal-=p.a+p.f;
+    const label=(p.t==='momo'?'Mobile money to ':p.t==='bank'?'Transfer to ':'BUSA transfer to ')+p.nm+(p.note?' ('+p.note+')':'');
+    S.tx.push({id:r,date:daysAgo(0),desc:label,acct:p.from,amt:-p.a,cat:'Transfer'});
+    if(p.f)S.tx.push({id:r+'f',date:daysAgo(0),desc:'Transfer fee',acct:p.from,amt:-p.f,cat:'Fees'});
+    save();pending=null;
+    s.innerHTML=`<div class="ok"><h2>Money sent</h2><p>UGX ${ugx(p.a)} sent to ${esc(p.nm)}. Reference <b>${r}</b>. New balance in ${esc(acc.name)}: UGX ${ugx(acc.bal)}.</p><button type="button" id="tx-again">Make another transfer</button></div>`;
+    $('tx-again').onclick=()=>{s.hidden=true;$('f-tx').reset();$('f-tx').hidden=false;fillSelects();txSummary()};
+    fillSelects();txSummary();
+  };
+};
+
+/* BILLS */
+const billInfo={power:['Meter number',/^\d{11}$/,'Enter the 11-digit meter number.'],water:['Customer account number',/^\d{6,10}$/,'Enter a 6 to 10 digit account number.'],tv:['Smartcard number',/^\d{10}$/,'Enter the 10-digit smartcard number.'],school:['Student number',/^\d{4,12}$/,'Enter the student number.'],tax:['Payment registration number',/^\d{10,14}$/,'Enter the 10 to 14 digit registration number.']};
+$('bl-type').onchange=()=>{$('bl-ref-l').textContent=billInfo[$('bl-type').value][0]};
+$('bl-amt').addEventListener('blur',e=>{const n=num(e.target.value);e.target.value=n?ugx(n):''});
+$('f-bill').onsubmit=e=>{e.preventDefault();
+  const k=$('bl-type').value,[lab,re,msg]=billInfo[k],r=$('bl-ref').value.replace(/\s/g,''),a=num($('bl-amt').value),from=acct($('bl-from').value);
+  let err='';if(!re.test(r))err=msg;else if(a<1000)err='The minimum payment is UGX 1,000.';else if(a>from.bal)err='Not enough money in '+from.name+'.';
+  $('bl-err').textContent=err;if(err)return;
+  from.bal-=a;const id=ref(),name=$('bl-type').selectedOptions[0].textContent;
+  S.tx.push({id,date:daysAgo(0),desc:name+' payment, '+lab.toLowerCase()+' '+r,acct:from.id,amt:-a,cat:'Bills'});save();
+  let token='';if(k==='power'){const d=Array.from({length:20},()=>Math.floor(Math.random()*10)).join('');token=d.replace(/(\d{4})(?=\d)/g,'$1 ');}
+  $('bl-out').innerHTML=`<h2>Receipt</h2><dl class="sum" style="margin-top:12px"><dt>Biller</dt><dd>${esc(name)}</dd><dt>${esc(lab)}</dt><dd>${esc(r)}</dd><dt>Amount</dt><dd>UGX ${ugx(a)}</dd><dt>Paid from</dt><dd>${esc(from.name)}</dd><dt>Reference</dt><dd>${id}</dd><dt>Date</dt><dd>${fdate(daysAgo(0))}</dd></dl>${token?`<p style="margin-top:14px">Electricity token</p><div class="total" style="font-size:clamp(20px,3vw,28px);white-space:normal">${token}</div><p class="small mute">Sample token for demonstration only.</p>`:''}`;
+  $('f-bill').reset();$('bl-ref-l').textContent=billInfo.power[0];fillSelects();
+};
+
+/* LOANS */
+function loan(){
+  const P=+$('ln-amt').value,n=+$('ln-term').value,rate=Math.max(0,+$('ln-rate').value||0),r=rate/1200;
+  $('ln-amt-v').textContent='UGX '+ugx(P);$('ln-term-v').textContent=n+' months';
+  const m=r?P*r/(1-(1+r)**-n):P/n;
+  $('ln-pay').textContent='UGX '+ugx(m);
+  $('ln-sum').innerHTML=`<dt>Total repaid</dt><dd>UGX ${ugx(m*n)}</dd><dt>Total interest</dt><dd>UGX ${ugx(m*n-P)}</dd><dt>Rate</dt><dd>${rate}% a year</dd>`;
+  let b=P;const rows=[];
+  for(let i=1;i<=n;i++){const it=b*r,pr=m-it;b=Math.max(0,b-pr);rows.push(`<tr><td>${i}</td><td class="n">${ugx(it)}</td><td class="n">${ugx(pr)}</td><td class="n">${ugx(b)}</td></tr>`)}
+  $('ln-tab').innerHTML=rows.slice(0,6).join('');$('ln-full').innerHTML=rows.join('');
+}
+for(const id of ['ln-amt','ln-term','ln-rate'])$(id).addEventListener('input',loan);
+$('ln-apply').onclick=()=>{$('ln-msg').innerHTML=`<span class="ok" style="display:block">Application received for UGX ${ugx(+$('ln-amt').value)} over ${$('ln-term').value} months. Reference ${ref()}. A loans officer would contact you within two working days (demo).</span>`};
+
+/* STATEMENT */
+$('st-from').value=daysAgo(45);$('st-to').value=daysAgo(0);
+let stRows=[];
+function renderStatement(){
+  const a=$('st-acct').value,f=$('st-from').value,t=$('st-to').value,q=$('st-q').value.trim().toLowerCase();
+  stRows=S.tx.filter(x=>x.acct!=='fix'&&(a==='all'||x.acct===a)&&(!f||x.date>=f)&&(!t||x.date<=t)&&(!q||x.desc.toLowerCase().includes(q)||x.cat.toLowerCase().includes(q))).sort((x,y)=>y.date.localeCompare(x.date));
+  const inn=stRows.filter(x=>x.amt>0).reduce((s,x)=>s+x.amt,0),out=stRows.filter(x=>x.amt<0).reduce((s,x)=>s-x.amt,0);
+  $('st-in').textContent='UGX '+ugx(inn);$('st-out').textContent='UGX '+ugx(out);$('st-count').textContent=stRows.length+' transaction'+(stRows.length===1?'':'s');
+  $('st-rows').innerHTML=stRows.length?stRows.map(x=>`<tr><td data-l="Date" style="white-space:nowrap">${fdate(x.date)}</td><td data-l="Description">${esc(x.desc)}</td><td data-l="Account">${esc(acct(x.acct).name)}</td><td data-l="Type"><span class="tag">${esc(x.cat)}</span></td><td data-l="Amount" class="n ${x.amt<0?'out':'in'}">${x.amt<0?'−':'+'}${ugx(Math.abs(x.amt))}</td></tr>`).join(''):'<tr><td colspan="5" class="mute">No transactions match these filters.</td></tr>';
+}
+for(const id of ['st-acct','st-from','st-to','st-q'])$(id).addEventListener('input',renderStatement);
+$('st-copy').onclick=async()=>{
+  const csv=['Date,Description,Account,Type,Amount (UGX)',...stRows.map(x=>[x.date,'"'+x.desc.replace(/"/g,'""')+'"',acct(x.acct).name,x.cat,x.amt].join(','))].join('\n');
+  try{await navigator.clipboard.writeText(csv);$('st-copy').textContent='Copied'}catch(e){$('st-copy').textContent='Copy not allowed here'}
+  setTimeout(()=>$('st-copy').textContent='Copy as CSV',1800);
+};
+
+/* PROFILE */
+function renderProfile(){
+  const u=S.user;
+  $('pf-det').innerHTML=`<dt>Name</dt><dd>${esc(u.name)}</dd><dt>Customer ID</dt><dd>${esc(u.id)}</dd><dt>Mobile</dt><dd>${esc(u.phone)}</dd><dt>Email</dt><dd>${esc(u.email)}</dd><dt>Home branch</dt><dd>${esc(u.branch)}</dd><dt>Customer since</dt><dd>${esc(u.since)}</dd>`;
+  $('nt-sms').checked=S.notes.sms;$('nt-mail').checked=S.notes.mail;$('nt-low').checked=S.notes.low;
+}
+for(const [id,k] of [['nt-sms','sms'],['nt-mail','mail'],['nt-low','low']])$(id).onchange=e=>{S.notes[k]=e.target.checked;save()};
+$('f-pin').onsubmit=e=>{e.preventDefault();
+  const o=$('pn-old').value,n=$('pn-new').value,r=$('pn-rep').value;let err='';
+  if(o!==S.pin)err='Current PIN is not correct.';else if(!/^\d{4}$/.test(n))err='New PIN must be exactly 4 digits.';else if(/^(\d)\1{3}$/.test(n)||n==='1234')err='Choose a PIN that is not easy to guess.';else if(n!==r)err='The two new PINs do not match.';
+  $('pn-err').textContent=err;if(err)return;
+  S.pin=n;save();$('f-pin').reset();$('pn-err').innerHTML='<span class="in">PIN updated.</span>';
+};
+let armed=false;
+$('reset').onclick=()=>{if(!armed){armed=true;$('reset').textContent='Click again to confirm reset';setTimeout(()=>{armed=false;$('reset').textContent='Reset demo data'},3000);return}
+  S=seed();save();armed=false;$('reset').textContent='Demo data reset';route()};
+
+window.addEventListener('hashchange',route);
+route();
+}
+</script>
+</body>
+</html>
